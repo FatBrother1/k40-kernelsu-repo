@@ -10,6 +10,7 @@
 |---|---:|---|---|---|
 | `ksu/kernelsu-k40-munch.ko` | 369,008 | `1b3e4a92144bec5dafcb08815c80e482` | 本仓库构建（源码 `ksu/ksu_k40_safe`，GPL-2.0） | 最终版 KernelSU LKM（xxKSU 32733 / UAPI 6 基础 + K40 改造）。`k40_skip=2` 加载后 Manager（xxKSU 32762）可正常获取 Root |
 | `ksu/k40beat2.ko` | 283,200 | `15d0d93be005707df58215cd17546860` | 本仓库构建（源码 `ksu/k40beat/beat.c`） | 心跳见证模块（fsync 版）：每 2 秒写 `/data/local/tmp/k40beat.log`（seq/jiffies/rx/tx/carrier/flags），用于判断加载后内核是否还活着。实测加载的就是此版 |
+| `ksu/k40fix.ko` | 40,224 | `3f1d543d2b0972339b7f07563be89a08` | 本仓库构建（源码 `ksu/k40fix/k40fix.c`） | `selinux_state` 修复模块：按 `policydb.policycaps` 重算 credpunch 写脏的 `policycap[0..5]`/`android_netlink_*`/`checkreqprot`/`initialized`，之后 `echo 1 > /sys/fs/selinux/enforce` 可安全切到强制模式（2026-12-20 实测 Enforcing 稳定） |
 | `ksu/absloader` | 6,832 | `f9a5024dbc804d0d7c94b017e6ec9a71` | 本仓库（源码 `loader/loader.c`） | freestanding aarch64 加载器：把 `.ko` 的未定义符号按 `/proc/kallsyms` 改写为运行期绝对地址（SHN_ABS）后调 `init_module`，并透传模块参数（如 `k40_skip=2`），向 `/data/local/tmp/ksu-init.log` 写 loader 标记。**加载前需 `echo 0 > /proc/sys/kernel/kptr_restrict`** |
 | `ksu/loader.c` | 8,917 | `d059b466a8dd68ae5fa331af304d1d6f` | 本仓库 | `absloader` 源码（无 libc；freestanding，`clang --target=aarch64-linux-gnu -O2 -fno-builtin -nostdlib -static -Wl,-e,_start` 编译，`-fno-builtin` 用于防止 clang 把循环优化成对 `strlen` 的调用）。与设备 `/data/local/tmp/absloader`（md5 f9a5024d…）对应 |
 | `ksu/k40-ksu.sh` | 1,666 | `6bd1ae019e042e3e8534547d2ed2ad32` | 本仓库 | 设备端脚本（root 下）：`pstore` 读上次崩溃日志 / `load` 用 absloader 加载 kernelsu.ko（先设 kptr_restrict=0）/ `status` 看模块状态 |

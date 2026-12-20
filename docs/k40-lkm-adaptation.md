@@ -113,8 +113,56 @@ always had bit 1 set to 0 (`17`, `225`, `8181`, `16373`, `67108853`,
 `k40_skip=2` the device stays online and stable (verified 1000+ seconds in
 early tests, and 300+ s in the final run).
 
-**`k40_skip=2` is the tested, working configuration. Keep SELinux permissive
-while the module is loaded.**
+**`k40_skip=2` is the tested, working configuration.** Keeping SELinux
+permissive while the module loads is what `k40_skip=2` does; it does not mean
+the device has to stay permissive.
+
+### Switching to enforcing: `k40fix.ko` (verified 2026-12-20)
+
+The real reason enforcing failed is the corrupted `selinux_state` cache, not
+enforcing itself. credpunch's GL_PERM write is an 8-byte pointer
+(`base + 0x3b05000`) written unaligned at `selinux_state + 1` (and a second
+write at `+8`), so the bytes become:
+
+| offset | field | dirty value | correct value |
+|---|---|---|---|
+| +1 | `enforcing` | 0x00 | 0 while permissive |
+| +2 | `checkreqprot` | 0x50 = 80 | 0 |
+| +3 | `initialized` | 0x80 | 1 |
+| +4..+9 | `policycap[0..5]` | 139,152,255,255,1,80 | 1,1,1,0,0,1 (mask `0x27`) |
+| +0xa | `android_netlink_route` | 248 | 1 (from policydb) |
+| +0xb | `android_netlink_getneigh` | 139 | 1 (from policydb) |
+
+The killer is `policycap[3]` = `ALWAYSNETWORK` (should be 0). With it set,
+`selinux_secmark_enabled()` / `selinux_peerlbl_enabled()` are always true, and
+the moment `enforcing` becomes 1 every packet is checked against SECMARK/peer
+labels, denied and dropped: Wi-Fi/adb die instantly, which looked like a
+kernel hang. `policycap[4]` (`CGROUPSECLABEL`) and `checkreqprot` are also
+wrong.
+
+`ksu/k40fix/k40fix.c` is a ~50-line module that reproduces the kernel's own
+`security_load_policycaps()` (device offsets confirmed from the
+`security_load_policycaps` disassembly: `policycap[i]` at `state+4+i`,
+`android_netlink_route/getneigh` at `state+0xa/+0xb`, `policydb.policycaps`
+ebitmap at `ss+0x1c0`):
+
+1. `policycap[i] = ebitmap_get_bit(&ss->policydb.policycaps, i)` for i in 0..5
+2. `android_netlink_route/getneigh` from the `policydb` ints
+3. `checkreqprot = 0`, `initialized = 1`
+
+It does **not** touch `enforcing`. Loaded with `absloader k40fix.ko`, then
+`echo 1 > /sys/fs/selinux/enforce` (the normal `sel_write_enforce` path, which
+also calls `avc_ss_reset` and updates the status page). Result: `getenforce`
+returns `Enforcing`, the Manager UI shows 「SELinux 状态：强制执行」, the
+framework (`zygote`, `surfaceflinger`, `netd`) keeps running, ping/adb stay
+up, and the only AVC denials are the heartbeat module's write to its log file
+(kernel domain → shell_data_file, expected). `k40fix.ko` is 40,224 bytes, md5
+`3f1d543d2b0972339b7f07563be89a08`.
+
+Order of operations: `k40-stage.sh` (permisive) → `kernelsu.ko k40_skip=2` →
+`k40fix.ko` → `echo 1 > /sys/fs/selinux/enforce`. After the switch, the
+credpunch `rootshell` channel no longer works (shell domain cannot connect to
+`rksh.sock` under enforcing), so root access is through KernelSU from then on.
 
 ---
 
@@ -609,9 +657,12 @@ loader: init_module returned 0
 
 - **Temporary root only.** A reboot clears the module and the SELinux state.
   Re-run `k40-stage.sh` and the two `absloader` commands after every boot.
-- **SELinux stays permissive.** The module is loaded with `k40_skip=2` to skip
-  `setenforce(true)`; do not re-enable enforcement while running with the
-  credpunch-modified `selinux_state`.
+- **SELinux**: the module is loaded with `k40_skip=2` to skip `setenforce(true)`.
+  To switch to enforcing afterwards, load `k40fix.ko` first (repairs the
+  credpunch-corrupted `selinux_state` fields), then
+  `echo 1 > /sys/fs/selinux/enforce`. Verified working on device (see §3).
+  Never write `enforce=1` with the dirty state: `policycap[3]` (ALWAYSNETWORK)
+  is set there and drops all network packets.
 - **`/system/bin/su` does not exist.** The shell uid 2000 only gets su through
   sucompat after being granted in the Manager's Superuser page (or with
   `allow_shell`).

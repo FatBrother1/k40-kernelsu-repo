@@ -65,10 +65,11 @@ payload/
   k40/                        K40 adaptation scripts: run-alioth.sh, k40-stage.sh, k40.sig
                               (the RMOP binaries credpunch/rootshell/rootshelld are not included;
                               see docs/报告-K40适配.md §9–§10)
-  ksu/                        absloader + loader.c, k40beat2.ko, kernelsu-k40-munch.ko, k40-ksu.sh
+  ksu/                        absloader + loader.c, k40beat2.ko, kernelsu-k40-munch.ko, k40fix.ko, k40-ksu.sh
   ksu2_unpack.py              RMOP KSU2 container verifier/decryptor (reference)
 ksu/
   ksu_k40_safe/               modified xxKSU kernel source (the LKM that was built and tested)
+  k40fix/                     selinux_state repair module source (enables clean enforcing mode)
   k40beat/                    heartbeat module source (beat.c)
   hello/                      minimal test module used to validate the loader path
   offtest/                    offsetof() test module used to verify struct layouts
@@ -113,10 +114,26 @@ grep '^kernelsu ' /proc/modules    # expect: kernelsu 176128 1 - Live ...
 
 # 4. open the Manager (Najip/xxKSU release 32762, UAPI 6)
 #    UI should show 工作中 🍉 / 越狱模式 / 版本：32733-6
+
+# 5. (optional) switch SELinux to ENFORCING — requires the k40fix module first
+/data/local/tmp/rootshell -c '/data/local/tmp/absloader /data/local/tmp/k40fix.ko'
+#    expect: k40fix: before: ... checkreqprot=80 ... policycap ... (dirty bytes)
+#            k40fix: after: checkreqprot=0 initialized=1 policycap_mask=0x27 ...
+/data/local/tmp/rootshell -c 'echo 1 > /sys/fs/selinux/enforce'
+getenforce    # expect: Enforcing
+#    Manager UI then shows 「SELinux 状态：强制执行」; device stays online and stable.
 ```
 
 - The module is loaded with `k40_skip=2`, which **skips `setenforce(true)`**.
   Without it the kernel locks up shortly after load (see below).
+- **Enforcing mode**: after `k40fix.ko` repairs the `selinux_state` bytes that
+  credpunch's unaligned write corrupted (`checkreqprot`, `policycap[]`,
+  `android_netlink_*`, `initialized`), `echo 1 > /sys/fs/selinux/enforce`
+  switches to enforcing cleanly (verified 2026-12-20: `getenforce` = Enforcing,
+  Manager UI 「强制执行」, framework/netd/surfaceflinger running, device online).
+  `k40fix.ko` must be loaded *after* `kernelsu.ko` (or at least after credpunch
+  dirtied the state) and *before* writing `enforce`. Without it, enforcing with
+  the dirty `policycap[3]` (always_check_network) drops all network traffic.
 - `kernelsu-k40-munch.ko` in `payload/ksu/` is the exact tested build
   (369,008 bytes, md5 `1b3e4a92144bec5dafcb08815c80e482`); the device copy was
   `/data/local/tmp/kernelsu.ko`.
