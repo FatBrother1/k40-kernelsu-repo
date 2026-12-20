@@ -10,7 +10,7 @@ reports the kernel as active and holds a live driver fd.
 > ## ⚠️ Authorized testing only
 >
 > This repository is a research record. It **writes kernel memory**, turns
-> SELinux permissive, loads an **unsigned kernel module** and relies on a
+> SELinux permissive (and optionally enforcing after `k40fix.ko`), loads an **unsigned kernel module** and relies on a
 > **temporary root that is lost on every reboot**. Mistakes can lock up the
 > kernel, panic the device or force a watchdog reset. Use it only on devices
 > you own or are explicitly authorized to test. No bootloader unlock, no
@@ -34,6 +34,7 @@ was performed by the exploit itself.
 | 3. KernelSU LKM (`kernelsu-k40-munch.ko`, `k40_skip=2`) | `absloader kernelsu.ko k40_skip=2` | **PASS** — `loader: init_module returned 0`; `/proc/modules`: `kernelsu 176128 1 - Live`; init completes every stage: `apply_kernelsu_rules → cache_sid → setup_ksu_cred → escape_to_root_forced → track_throne → on_post_fs_data → on_boot_completed → ksu_feature_apply_forced` |
 | 4. KernelSU Manager (xxKSU release 32762, `v3.3.1-xx-20261207-42423a37`, kernel-side `32733-6`) | Manager process after launch | **PASS** — Manager process has `Seccomp: 0`, fd 64 → `anon_inode:[ksu_driver]`; ksud child obtains the driver fd via `reboot(0xdeadbeef, 0xcafebabe)`; UI shows 「工作中 🍉 / 越狱模式 / 版本：32733-6」; `ksud debug info` → `version: 32733`, `uapi_version: 6`, `flags: 0x5`, `lkm: true`, `late_load: true` |
 | 5. Stability | After load, 300+ s uptime, no oops / RCU stall, heartbeat continuous, SELinux stays permissive | **PASS** |
+| 6. Enforcing mode (`k40fix.ko` → `echo 1 > /sys/fs/selinux/enforce`) | Repairs the credpunch-dirtied `selinux_state` fields, then switches SELinux to enforcing via the normal sysfs path | **PASS** — `k40fix: before: checkreqprot=80 initialized=248 policycap=139,152,255,255,1,80 …` → `after: checkreqprot=0 initialized=1 policycap_mask=0x27`; `getenforce` = `Enforcing`; Manager UI 「SELinux 状态：强制执行」; `zygote`/`surfaceflinger`/`netd`/`adbd` running, ping 0% loss, uptime keeps growing; only AVC denials are the heartbeat module writing its log (expected) |
 
 Notes:
 
