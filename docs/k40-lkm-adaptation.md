@@ -663,9 +663,12 @@ loader: init_module returned 0
   `echo 1 > /sys/fs/selinux/enforce`. Verified working on device (see §3).
   Never write `enforce=1` with the dirty state: `policycap[3]` (ALWAYSNETWORK)
   is set there and drops all network packets.
-- **`/system/bin/su` does not exist.** The shell uid 2000 only gets su through
-  sucompat after being granted in the Manager's Superuser page (or with
-  `allow_shell`).
+- **`/system/bin/su` does not exist in the init/Shizuku namespaces.** The shell
+  uid 2000 only gets su through sucompat after being granted in the Manager's
+  Superuser page (or with `allow_shell`). An allowlisted app sees a per-namespace
+  `/system/bin/su` (320,368 B, `root:shell 0755`) in its own mount namespace and
+  `su -c id` → `uid=0(root)`, context `u:r:ksu:s0` (sucompat + `su_mount_ns`);
+  `adb shell` still reports `su: inaccessible or not found`.
 - **No unload.** `kernelsu_lkm_exit()` is `__builtin_trap()`, and the module
   is also removed from sysfs (`kobject_del`) and added to the module
   blacklist, so `rmmod` is not possible; changing the module requires a

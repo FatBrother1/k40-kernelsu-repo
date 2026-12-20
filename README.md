@@ -35,13 +35,21 @@ was performed by the exploit itself.
 | 4. KernelSU Manager (xxKSU release 32762, `v3.3.1-xx-20261207-42423a37`, kernel-side `32733-6`) | Manager process after launch | **PASS** — Manager process has `Seccomp: 0`, fd 64 → `anon_inode:[ksu_driver]`; ksud child obtains the driver fd via `reboot(0xdeadbeef, 0xcafebabe)`; UI shows 「工作中 🍉 / 越狱模式 / 版本：32733-6」; `ksud debug info` → `version: 32733`, `uapi_version: 6`, `flags: 0x5`, `lkm: true`, `late_load: true` |
 | 5. Stability | After load, 300+ s uptime, no oops / RCU stall, heartbeat continuous, SELinux stays permissive | **PASS** |
 | 6. Enforcing mode (`k40fix.ko` → `echo 1 > /sys/fs/selinux/enforce`) | Repairs the credpunch-dirtied `selinux_state` fields, then switches SELinux to enforcing via the normal sysfs path | **PASS** — `k40fix: before: checkreqprot=80 initialized=248 policycap=139,152,255,255,1,80 …` → `after: checkreqprot=0 initialized=1 policycap_mask=0x27`; `getenforce` = `Enforcing`; Manager UI 「SELinux 状态：强制执行」; `zygote`/`surfaceflinger`/`netd`/`adbd` running, ping 0% loss, uptime keeps growing; only AVC denials are the heartbeat module writing its log (expected) |
+| 7. Android app (k40-root v1.0.0, local mode on device) | 8-stage chain through on-device Shizuku (uid 2000), no IP/port; `k40ctl.sh` escalate/fix/enforce/manager | **PASS** (2026-12-21, after reboot) — credpunch → k40beat Live → kernelsu Live (`k40_skip=2`) → k40fix → Enforcing → Manager `pid=14391 Seccomp=0`; app shows SELinux 1, checkreqprot 0, Shizuku uid 2000 |
 
 Notes:
 
-- **`/system/bin/su` does not exist on the device.** KernelSU's sucompat
-  intercepts `execve("/system/bin/su")` in the kernel, but the shell (uid 2000)
-  is only allowed if it is granted in the Manager's Superuser page (or
-  `allow_shell` is enabled). Once granted, `su` works through that path.
+- **`/system/bin/su` does not exist in the init / Shizuku namespaces.** KernelSU's
+  sucompat intercepts `execve("/system/bin/su")` in the kernel, but the shell
+  (uid 2000) is only allowed if it is granted in the Manager's Superuser page
+  (or `allow_shell` is enabled). An **allowlisted app** (e.g. uid added in
+  `/data/adb/ksu/.allowlist`) sees a per-namespace `/system/bin/su` (320,368 B,
+  `root:shell 0755`) inside its own mount namespace and `su -c id` returns
+  `uid=0(root)` with SELinux context `u:r:ksu:s0`; `adb shell` (uid 2000) still
+  gets `su: inaccessible or not found`. This is sucompat + mount-namespace
+  provisioning (`feature/sucompat.c`, `infra/su_mount_ns.c`), not a real su
+  binary on disk. `ls /data/data` inside an app only shows two entries because
+  of the app mount namespace, not because KernelSU hides data.
 - The root is **temporary**: a reboot clears the module and the SELinux state.
   Re-run the steps below after every boot.
 - The binaries extracted from the third-party RMOP Find X3 package
