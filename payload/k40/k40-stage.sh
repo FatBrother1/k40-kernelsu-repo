@@ -7,7 +7,7 @@
 # 成功判据（外部视角，不靠程序自报）：
 #   1) /sys/fs/selinux/enforce 变成 0 (K40 运行期 live enforcing 字节被清零)
 #   2) /data/local/tmp/root-ready-alioth.txt 出现 (uid/eff=0 门禁通过后 fork 进程写入)
-#   3) /data/local/tmp/rootshell -c 'id' 输出 uid=0
+#   3) /data/local/tmp/rootshell -c 'id -u' 输出 0（或 /proc/self/status 的 Uid: 0；`id` 可能因残留无效 gid 而报错）
 # 不涉及任何 reboot / 刷机 / 模块加载。
 
 D=/data/local/tmp
@@ -55,10 +55,15 @@ echo "[stage] after ${i}s: enfor=$EN ready=$READY rksh=$([ -S "$D/rksh.sock" ] &
 RK=0
 j=0
 while [ $j -lt 30 ]; do
-    OUT=$("$D/rootshell" -c 'id' 2>/dev/null)
-    case "$OUT" in
-        *uid=0*) RK=1; echo "[stage] rootshell: $OUT"; break ;;
-    esac
+    # credpunch leaves an invalid gid, so `id` itself can fail even though uid is 0.
+    # Check numeric uid only (id -u == 0, or /proc/self/status Uid: 0 ...).
+    U=$("$D/rootshell" -c 'id -u' 2>/dev/null | head -n 1 | tr -cd '0-9')
+    if [ "$U" != "0" ]; then
+        U=$("$D/rootshell" -c 'grep "^Uid:" /proc/self/status' 2>/dev/null | awk '{print $2}')
+    fi
+    if [ "$U" = "0" ]; then
+        RK=1; echo "[stage] rootshell: uid=0 /proc/self/status ($("$D/rootshell" -c 'grep "^Uid:" /proc/self/status; getenforce' 2>/dev/null | tr '\n' ' '))"; break
+    fi
     sleep 1
     j=$((j+1))
 done

@@ -29,7 +29,8 @@ not contain an exploit for any other kernel release or device.
   SELinux is left permissive with a dirty `selinux_state`; do not switch it
   back to enforcing on such a boot.
 - Do not add persistence, do not target devices you do not own, and do not
-  redistribute third-party binaries (the RMOP payload, Manager APKs).
+  redistribute third-party binaries (the RMOP payload) beyond the research
+  release APK attached here.
 - The kernel module cannot be unloaded (`module_exit` is `__builtin_trap`)
   and a wrong module can lock the device; test changes with a heartbeat
   module (`ksu/k40beat`) and be ready to reboot.

@@ -14,7 +14,8 @@
 | `ksu/absloader` | 6,832 | `f9a5024dbc804d0d7c94b017e6ec9a71` | 本仓库（源码 `loader/loader.c`） | freestanding aarch64 加载器：把 `.ko` 的未定义符号按 `/proc/kallsyms` 改写为运行期绝对地址（SHN_ABS）后调 `init_module`，并透传模块参数（如 `k40_skip=2`），向 `/data/local/tmp/ksu-init.log` 写 loader 标记。**加载前需 `echo 0 > /proc/sys/kernel/kptr_restrict`** |
 | `ksu/loader.c` | 8,917 | `d059b466a8dd68ae5fa331af304d1d6f` | 本仓库 | `absloader` 源码（无 libc；freestanding，`clang --target=aarch64-linux-gnu -O2 -fno-builtin -nostdlib -static -Wl,-e,_start` 编译，`-fno-builtin` 用于防止 clang 把循环优化成对 `strlen` 的调用）。与设备 `/data/local/tmp/absloader`（md5 f9a5024d…）对应 |
 | `ksu/k40-ksu.sh` | 1,666 | `6bd1ae019e042e3e8534547d2ed2ad32` | 本仓库 | 设备端脚本（root 下）：`pstore` 读上次崩溃日志 / `load` 用 absloader 加载 kernelsu.ko（先设 kptr_restrict=0）/ `status` 看模块状态 |
-| `k40/k40-stage.sh` | 2,982 | `18723237010ac3cdbacb1eb9ae310e20` | 本仓库（K40 适配） | 在 Shell/Shizuku（uid 2000）下跑 credpunch 提权：把同目录文件拷到 `/data/local/tmp`，启动 `run-alioth.sh`，等待 `enforce=0` + `root-ready-alioth.txt` + `rootshell -c id` 为 uid=0 |
+| `k40/k40-stage.sh` | 3,490 | `4ea3b7d26688d571ad8142ecdaabe1f6` | 本仓库（K40 适配） | 在 Shell/Shizuku（uid 2000）下跑 credpunch 提权：把同目录文件拷到 `/data/local/tmp`，启动 `run-alioth.sh`，等待 `enforce=0` + `root-ready-alioth.txt` + `rootshell -c 'id -u'` 为 0（credpunch 残留无效 gid 时 `id` 会报错，故改用 `id -u` / `/proc/self/status` 的 `Uid:`） |
+| `k40/k40ctl.sh` | 5,478 | `ec032f4b66d31a8dd004a13b6b84e1d2` | 本仓库 | 设备端全链路 helper（app 本机模式调用）：`status`/`escalate`/`heartbeat`/`ksu`/`fix`/`enforce`/`manager`/`probe`；`escalate` 幂等（已有 rootshell 通道则跳过 credpunch），Shizuku 以 root 启动时直接执行 |
 | `k40/run-alioth.sh` | 2,992 | `fea2f4ac0869a27f302ba817177611d7` | 本仓库（K40 适配） | credpunch 的 K40 profile：含全部 `GL_*` 环境变量及逐条注释（K40 偏移 `GL_CROFF=0x7e8`、`GL_REALCRED=0x7e0`、`GL_SELINUX=0x3b05000`、`GL_SCRATCH=0x3b05800`、`GL_INITCRED=0x2dabc28`、`GL_INITTASK=0x2d9bfc0`、`GL_STC_OFF=0x24b400`、`GL_STC_REG=20`、`GL_SLOTSTEP=0x1140`、`GL_SIGFILE=/data/local/tmp/k40.sig`、`GL_FORCE=1` 等），提权后通过 `GL_EXEC` 拉起 `rootshelld` |
 | `k40/k40.sig` | 777 | `3e2a21e158c53f46506ab83de6f8e968` | 本仓库（由 K40 vmlinux 符号生成，46 个函数区间） | credpunch `perf_text_base()` 的 KASLR 签名表（`GL_SIGFILE`）：函数区间列表，16 进制 `起始 结束` 每行一条 |
 | `ksu2_unpack.py` | 3,031 | `b1ca9fbb7e34f7898d252fedd9b50bf4` | 本仓库 | RMOP 的 KSU2 容器校验+解密脚本（纯标准库，ChaCha20 + HMAC-SHA256），用于从 RMOP APK 的 `libguard.so` / `f.bin` 解出 stage-1 tar 载荷 |
@@ -67,7 +68,7 @@
 
 # 1) 提权（credpunch，约 7 秒；SELinux 变 permissive；临时 root，重启失效）
 sh /data/local/tmp/k40-stage.sh
-#    成功判据: enfor=0, /data/local/tmp/root-ready-alioth.txt, rootshell -c 'id' → uid=0
+#    成功判据: enfor=0, /data/local/tmp/root-ready-alioth.txt, rootshell -c 'id -u' → 0
 
 # 2) 加载心跳模块与 KernelSU 模块（需 root 通道）
 /data/local/tmp/rootshell -c 'echo 0 > /proc/sys/kernel/kptr_restrict'

@@ -53,6 +53,26 @@ Notes:
 
 ---
 
+## Android app (`k40-root`) and releases
+
+An Android app that automates the whole chain is in [`app-android/`](app-android/)
+(package `com.fatbrother1.k40root`, v1.0.0, UI built with
+[COUI](https://github.com/suqi8/coui) 2.3.0). It runs in **local mode** on the
+K40 itself (through the on-device Shizuku, uid 2000 — no IP/port needed) or in
+**host mode** from another phone (bundled adb over wireless debugging).
+Verified on device 2026-12-21: all 8 stages pass (credpunch → k40beat →
+kernelsu `k40_skip=2` → k40fix → Enforcing → Manager `Seccomp: 0`).
+
+GitHub Releases carry the prebuilt artifacts:
+
+- `k40-root-1.0.0.apk` — the app (signed with a research key; embeds the
+  adapted payload so it works as a single install; the adbkey inside is a
+  freshly generated placeholder, not the author's);
+- `KernelSU_xxKSU_32762.apk` — the matching KernelSU Manager (Najip/xxKSU
+  `v3.3.1-xx-20261207-42423a37`, UAPI 6, GPL-2.0);
+- `kernelsu-k40-munch.ko`, `k40fix.ko`, `k40beat2.ko` — the tested module
+  builds (same files as `payload/ksu/`).
+
 ## Repository layout
 
 ```
@@ -62,8 +82,9 @@ docs/
   RMOP-FindX3-32715-拆解报告.md  teardown of the original RMOP Find X3 package (Chinese)
   k40-lkm-adaptation.md       English deep-dive: offsets, hooks, build steps
   checksums-原始.txt           md5 of the original delivery bundle
+app-android/                  Android app source (k40-root, COUI UI, local/host modes)
 payload/
-  k40/                        K40 adaptation scripts: run-alioth.sh, k40-stage.sh, k40.sig
+  k40/                        K40 adaptation scripts: run-alioth.sh, k40-stage.sh, k40.sig, k40ctl.sh
                               (the RMOP binaries credpunch/rootshell/rootshelld are not included;
                               see docs/报告-K40适配.md §9–§10)
   ksu/                        absloader + loader.c, k40beat2.ko, kernelsu-k40-munch.ko, k40fix.ko, k40-ksu.sh
