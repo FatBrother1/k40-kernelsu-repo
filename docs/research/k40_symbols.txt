@@ -1,0 +1,144 @@
+# k40_symbols.txt
+# Target: Redmi K40 (alioth), Linux 4.19.157-perf-g92c089fc2d37
+#         (#1 SMP PREEMPT Wed Oct 29 11:41:46 UTC 2025, clang 10.0.7 + GNU ld 2.27)
+# Image:  构建机:/root/k40rom/unpack/kernel  (50,579,472 bytes; sha256 42e78d66c0b4bc89e4820f19f9b19719556ae2467c8b3aa41a34438ad739fbbd)
+# ELF:    构建机:/root/k40adapt/vmlinux.elf (vmlinux-to-elf 1.3.6; sha256 d716f8a1714751615e196b46a7217babafa8c7e7d29cc490014374089312cd0d)
+# Full symbol list on 构建机: 构建机:/root/k40adapt/kallsyms_nm.txt (134892 lines, nm -n)
+#                           构建机:/root/k40adapt/kallsyms_parsed.txt (134893 lines, independent kallsyms parser)
+#
+# Base:   _text = 0xffffff8008080000  (KIMAGE_VADDR 0xffffff8008000000 + TEXT_OFFSET 0x80000)
+#         _stext = 0xffffff8008080800  (offset 0x800; exception vectors/entry text start)
+# Offset column = address - _text (identical to kallsyms_offsets values, CONFIG_KALLSYMS_BASE_RELATIVE=y).
+# CONFIG_RANDOMIZE_BASE=y: runtime address = runtime _text + offset (KASLR slide applies to all addresses).
+# Addresses below are link-time, verified against the Image (linux_banner string, sys_call_table relocations,
+# init_task comm/relocation entries, commit_creds / task_blocks_on_rt_mutex / __set_task_comm disassembly).
+#
+# Format: <symbol>  <link-time address>  <offset_from__text>  <kallsyms type>  [# note]
+# kallsyms types: T/t = text; D/d = data; B/b = bss; R/r = rodata; W = weak.
+# NOTE: "MISSING" = no standalone symbol in kallsyms (134,893 names searched exhaustively); reason + effective
+#       address / inline entry given on the MISSING line and in k40_offsets_report.md.
+
+## ---------------------------------------------------------------------------
+## REQUESTED SYMBOLS
+## ---------------------------------------------------------------------------
+_text                               0xffffff8008080000  0x00000000  T
+init_task                           0xffffff800ae1bfc0  0x02d9bfc0  D
+init_cred                           0xffffff800ae2bc28  0x02dabc28  D
+selinux_state                       0xffffff800bb85000  0x03b05000  B
+# MISSING selinux_enforcing: no standalone symbol in 4.19 build (replaced by selinux_state.enforcing bool).
+#         effective runtime state = selinux_state + 0x1 = 0xffffff800bb85001 (offset 0x03b05001)
+#         evidence: sel_read_enforce ldrb [state,#0x1]; sel_write_enforce ldrb/strb [state,#0x1];
+#                   struct selinux_state { bool disabled; bool enforcing; ... } with CONFIG_SECURITY_SELINUX_DEVELOP=y.
+#         (selinux_enforcing_boot 0xffffff800b3066f0 is only the "enforcing=" boot-param storage, not runtime state.)
+# MISSING perf_event_paranoid: same variable is named sysctl_perf_event_paranoid in this build:
+sysctl_perf_event_paranoid          0xffffff800ae0e234  0x02d8e234  D    # perf_event_paranoid (int, initial value 3)
+kallsyms_lookup_name                0xffffff80081a3e28  0x00123e28  T
+# MISSING futex_wait_requeue_pi: static, single caller -> inlined into do_futex by clang 10.
+#         containing symbol do_futex 0xffffff80081932e0 offset 0x001132e0
+#         inlined entry block (jump-table op FUTEX_WAIT_REQUEUE_PI=11) = 0xffffff8008193e58 (offset 0x00113e58)
+#         rt_mutex_init_waiter(&rt_waiter) call at 0xffffff8008194400; rt_waiter stack slot = do_futex x29-0xc8
+fixup_pi_state_owner                0xffffff8008198c78  0x00118c78  t
+# MISSING fixup_owner: static in kernel/futex.c, always inlined into callers.
+#         inlined in do_futex (futex_wait_requeue_pi path) around 0xffffff8008194b48 (offset 0x00114b48),
+#           calls fixup_pi_state_owner at 0xffffff8008194b94 (offset 0x00114b94)
+#         inlined in futex_lock_pi around 0xffffff8008196b3c (offset 0x00116b3c),
+#           calls fixup_pi_state_owner at 0xffffff8008196b68 (offset 0x00116b68)
+rt_mutex_adjust_prio_chain          0xffffff8008150240  0x000d0240  t
+# MISSING restore_fpsimd_context: static in arch/arm64/kernel/signal.c; inlined into __arm64_sys_rt_sigreturn.
+#         contained in __arm64_sys_rt_sigreturn 0xffffff800808d3a8 (offset 0x0000d3a8)
+#         inlined body: vregs copy at 0xffffff800808e4dc (offset 0x0000e4dc, sp+0x20, 0x200 bytes),
+#           call fpsimd_update_current_state at 0xffffff800808e740 (offset 0x0000e740, arg = sp+0x20)
+#         local struct user_fpsimd_state at sp+0x20 = syscall-entry-sp - 0x280 (size 0x210)
+#         (separate exported function fpsimd_restore_current_state exists if an older-name lookup was intended)
+fpsimd_restore_current_state        0xffffff8008087708  0x00007708  T    # 4.19 fpsimd.c restore-from-current function
+fpsimd_update_current_state         0xffffff80080878c8  0x000078c8  T
+do_futex                            0xffffff80081932e0  0x001132e0  T
+futex_requeue                       0xffffff80081953f0  0x001153f0  t
+futex_lock_pi                       0xffffff80081964c8  0x001164c8  t
+# MISSING futex_unlock_pi: static, single caller -> inlined into do_futex by clang 10.
+#         inlined entry block (jump-table op FUTEX_UNLOCK_PI=7) = 0xffffff8008193dfc (offset 0x00113dfc)
+sys_call_table                      0xffffff8009601698  0x01581698  R    # relocation-verified: [98]=__arm64_sys_futex, [139]=__arm64_sys_rt_sigreturn
+__arm64_sys_sched_setattr           0xffffff8008103900  0x00083900  T
+
+## ---------------------------------------------------------------------------
+## RELATED / HELPER SYMBOLS (exact kallsyms symbols, useful for exploit adaptation)
+## ---------------------------------------------------------------------------
+_stext                              0xffffff8008080800  0x00000800  T
+__arm64_sys_futex                   0xffffff8008196c88  0x00116c88  T    # sys_call_table[98]
+__arm64_sys_rt_sigreturn            0xffffff800808d3a8  0x0000d3a8  T    # sys_call_table[139]; contains inlined restore_fpsimd_context
+__arm64_compat_sys_futex            0xffffff8008197680  0x00117680  T
+__arm64_compat_sys_rt_sigreturn     0xffffff800809c738  0x0001c738  T
+futex_lock_pi_atomic                0xffffff8008198670  0x00118670  t
+futex_wait                          0xffffff8008194c68  0x00114c68  t
+futex_wake                          0xffffff8008195070  0x00115070  t
+futex_wait_setup                    0xffffff8008197948  0x00117948  t
+futex_wait_queue_me                 0xffffff8008197d30  0x00117d30  t
+futex_wait_restart                  0xffffff8008197e38  0x00117e38  t
+get_futex_key                       0xffffff8008197eb8  0x00117eb8  t
+unqueue_me_pi                        0xffffff8008198bd0  0x00118bd0  t
+rt_mutex_init_waiter                0xffffff8008150a88  0x000d0a88  T
+rt_mutex_start_proxy_lock           0xffffff8008151210  0x000d1210  T
+__rt_mutex_start_proxy_lock         0xffffff8008150c70  0x000d0c70  T
+rt_mutex_wait_proxy_lock            0xffffff80081514f8  0x000d14f8  T
+rt_mutex_cleanup_proxy_lock         0xffffff8008151580  0x000d1580  T
+task_blocks_on_rt_mutex             0xffffff8008150ee0  0x000d0ee0  t
+remove_waiter                       0xffffff80081512a0  0x000d12a0  t
+try_to_take_rt_mutex                 0xffffff8008150cd8  0x000d0cd8  t
+commit_creds                        0xffffff80080ef4f8  0x0006f4f8  T
+prepare_creds                       0xffffff80080ef0f8  0x0006f0f8  T
+prepare_kernel_cred                 0xffffff80080ef920  0x0006f920  T
+__set_task_comm                     0xffffff80082cb400  0x0024b400  T
+__get_task_comm                     0xffffff80082cb3a8  0x0024b3a8  T
+fpsimd_save_state                   0xffffff8008087e00  0x00007e00  T
+fpsimd_load_state                   0xffffff8008087e54  0x00007e54  T
+task_fpsimd_load                    0xffffff80080877b8  0x000077b8  t
+fpsimd_bind_task_to_cpu             0xffffff8008087580  0x00007580  T
+sel_read_enforce                    0xffffff80084bacb0  0x0043acb0  t
+sel_write_enforce                   0xffffff80084bad48  0x0043ad48  t
+selinux_enforcing_boot              0xffffff800b3066f0  0x032866f0  b    # boot-param storage only ("enforcing=" cmdline)
+futex_q_init                        0xffffff800960d810  0x0158d810  t    # rodata template for struct futex_q
+
+## ---------------------------------------------------------------------------
+## INLINED / NON-SYMBOL CODE TARGETS (addresses inside containing function)
+## ---------------------------------------------------------------------------
+# futex_unlock_pi inlined entry (do_futex op=7 target)            0xffffff8008193dfc  offset 0x00113dfc
+# futex_wait_requeue_pi inlined entry (do_futex op=11 target)     0xffffff8008193e58  offset 0x00113e58
+#   rt_mutex_init_waiter call in inlined futex_wait_requeue_pi    0xffffff8008194400  offset 0x00114400
+#   rt_mutex_wait_proxy_lock call (&rt_waiter as arg2)            0xffffff8008194570  offset 0x00114570
+#   inlined fixup_owner (requeue_pi path)                         0xffffff8008194b48  offset 0x00114b48
+#   fixup_pi_state_owner call from inlined fixup_owner            0xffffff8008194b94  offset 0x00114b94
+#   fixup_pi_state_owner call from inlined fixup_owner (lock_pi)  0xffffff8008196b68  offset 0x00116b68
+# restore_fpsimd_context inlined: vregs copy (add x0,sp,#0x20)    0xffffff800808e4dc  offset 0x0000e4dc
+#   call fpsimd_update_current_state(arg=sp+0x20)                 0xffffff800808e740  offset 0x0000e740
+#   SVE fpsimd_only copy (add x0,sp,#0x20, 0x200 bytes)           0xffffff800808e144  offset 0x0000e144
+#   SVE fpsimd_only call fpsimd_update_current_state(sp+0x20)     0xffffff800808e908  offset 0x0000e908
+# stack relation (64-bit syscall path, same syscall-entry SP E):
+#   user_fpsimd_state local = E - 0x280   (in __arm64_sys_rt_sigreturn frame, sp = E - 0x2a0, local at sp+0x20)
+#   old rt_mutex_waiter     = E - 0x198   (in do_futex frame via __arm64_sys_futex frame 0x70, x29-0xc8)
+#   => rt_mutex_waiter = user_fpsimd_state_local + 0xE8  (same as Find X3 "fpsimd+0xe8")
+# stack relation (32-bit AArch32 compat path, if used):
+#   user_fpsimd_state local = E - 0x2b0   (__arm64_compat_sys_rt_sigreturn frame 0x30, compat_restore_sigframe frame 0x290, local at sp+0x10)
+#   old rt_mutex_waiter     = E - 0x198   (same do_futex, __arm64_compat_sys_futex frame 0x70)
+#   => rt_mutex_waiter = user_fpsimd_state_local + 0x118
+
+## ---------------------------------------------------------------------------
+## DISASSEMBLY-VERIFIED STRUCT OFFSETS (arm64, 4.19.157, alioth)
+## ---------------------------------------------------------------------------
+# task_struct (current = SP_EL0 / thread_info; CONFIG_THREAD_INFO_IN_TASK=y):
+#   real_cred      = 0x7e0   (commit_creds loads old=[x20,#0x7e0], stores rcu_assign_pointer at +0x7e0;
+#                              init_task relocation entry @ init_task+0x7e0 -> init_cred)
+#   cred           = 0x7e8   (commit_creds stores at +0x7e8; init_task+0x7e8 relocation -> init_cred)
+#   comm[16]       = 0x7f0   (__set_task_comm strlcpy(x20+0x7f0, src, 16); __get_task_comm strncpy from x2+0x7f0;
+#                              init_task+0x7f0 reads "swapper")
+#   pi_blocked_on  = 0x8d8   (task_blocks_on_rt_mutex: str waiter,[task,#0x8d8]; loads [parent,#0x8d8])
+#   alloc_lock     = 0x8b0   (spinlock_t; __set_task_comm lock)
+#   pi_lock        = 0x8b4   (raw_spinlock_t, 4 bytes: DEBUG_SPINLOCK/LOCKDEP off)
+#   wake_q         = 0x8b8   (8 bytes: struct wake_q_node)
+#   pi_waiters     = 0x8c0   (rb_root_cached, 16 bytes)
+#   pi_top_task    = 0x8d0   (8 bytes)
+#   thread.uw.fpsimd_state = 0xde0  (fpsimd_update_current_state: memcpy(current+0xde0, state, 0x210))
+#   thread.sve_state       = 0xff8  (observed in fpsimd_update_current_state/fpsimd_flush_task_state)
+#   thread.sve_vl          = 0x1000
+# selinux_state:
+#   disabled  = +0x0, enforcing = +0x1  => selinux_enforcing effective addr 0xffffff800bb85001 (off 0x03b05001)
+# sysctl_perf_event_paranoid: int at 0xffffff800ae0e234, initial value 3

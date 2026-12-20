@@ -1,0 +1,23 @@
+Redmi K40 (alioth) credpunch + KernelSU LKM adaptation research
+Copyright (c) 2026 FatBrother1
+
+Licensed under the GNU General Public License v2.0 (see LICENSE), except
+where a file carries its own license header.
+
+Third-party components referenced or adapted by this work:
+
+- KernelSU (https://github.com/tiann/KernelSU), GPL-2.0.
+- xxKSU fork by Najip (https://github.com/Najip/xxKSU), commit 42423a3,
+  GPL-2.0.  The modified kernel/ tree in ksu/ksu_k40_safe is derived from it.
+- Xiaomi Kernel Open Source, branch munch-s-oss
+  (https://github.com/MiCode/Xiaomi_Kernel_OpenSource), GPL-2.0.  Only
+  build instructions and a tiny patch are included; the kernel tree itself
+  is not bundled.
+- KernelSU Manager APKs are not bundled.  The matching Manager is the
+  Najip/xxKSU release v3.3.1-xx-20261207-42423a37 (32762, UAPI 6).
+- The RMOP Find X3 one-click-root APK payload binaries (credpunch,
+  rootshell, rootshelld) are third-party artifacts and are NOT bundled in
+  this repository.  See payload/README.md for how to derive the K40
+  variant from a copy you obtained yourself.
+
+No warranty, no support.  Authorized testing on your own devices only.

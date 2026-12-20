@@ -1,0 +1,20 @@
+--- a/security/selinux/ss/policydb.h
++++ b/security/selinux/ss/policydb.h
+@@ -239,6 +239,7 @@
+ struct policydb {
+ 	int mls_enabled;
+ 	int android_netlink_route;
++	int android_netlink_getneigh;
+
+ 	/* symbol tables */
+ 	struct symtab symtab[SYM_NUM];
+--- a/security/selinux/include/security.h
++++ b/security/selinux/include/security.h
+@@ -105,6 +105,7 @@
+ 	bool initialized;
+ 	bool policycap[__POLICYDB_CAPABILITY_MAX];
+ 	bool android_netlink_route;
++	bool android_netlink_getneigh;
+ 	struct selinux_avc *avc;
+ 	struct selinux_ss *ss;
+ };

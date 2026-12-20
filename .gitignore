@@ -1,0 +1,15 @@
+*.o
+*.ko
+!payload/**/*.ko
+*.cmd
+.*.cmd
+*.mod.c
+*.mod
+modules.order
+Module.symvers
+.tmp_versions/
+*.bak
+*.bak[0-9]*
+.DS_Store
+__pycache__/
+*.pyc
