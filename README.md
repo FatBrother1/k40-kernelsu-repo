@@ -301,6 +301,11 @@ re-running the module init) before the Manager is recognized again.
   run).
 - `docs/RMOP-FindX3-32715-拆解报告.md` — teardown of the original RMOP Find X3
   package (CVE-2026-43499 root cause, KSU2 container, credpunch internals).
+- `docs/适配材料清单与技术要求-AI.md` — **device-agnostic AI execution spec**
+  (Chinese): materials checklist (D/K/P/S/A classes), Phase 0–9 process with
+  hard gates G0–G9, DoD command table, 17 failure modes with root causes and
+  fixes, compliance rules, and a K40 reference-instance appendix. Use this
+  when adapting the chain to a different device/kernel.
 - `build/` — build instructions and the `munch-selinux-getneigh.patch` patch
   for the Xiaomi munch tree.
 
